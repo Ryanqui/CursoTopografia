@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Suite Topográfica Web UCSM</title>
+  <meta name="theme-color" content="#0b1f3a" />
+  <meta name="description" content="Suite topográfica web UCSM para brújula, nivelación, gráficos, SQLite, Excel, PDF y CAD." />
+  <link rel="icon" href="assets/logo_ucsm.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="stylesheet" href="css/style.min.css?v=1.4.0" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-wasm.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.4/jspdf.plugin.autotable.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.min.mjs" type="module"></script>
+</head>
+<body>
+  <noscript><div style="padding:16px;background:#991b1b;color:#fff;text-align:center">Esta aplicación requiere JavaScript habilitado.</div></noscript>
+  <header class="topbar">
+    <button id="btnMobileMenu" class="mobile-menu-btn" type="button" aria-label="Abrir menú de módulos" aria-controls="sidebar" aria-expanded="false">☰</button>
+    <div class="brand">
+      <img src="assets/logo_ucsm.png" alt="Logo UCSM" />
+      <div>
+        <h1>Suite Topográfica Web UCSM</h1>
+        <p>Levantamiento con brújula · Nivelación · Reportes · CAD</p>
+      </div>
+    </div>
+    <div class="status-panel" id="statusPanel">
+      <div><span>BD</span><strong id="stDb">iniciando</strong></div>
+      <div><span>Proyecto</span><strong id="stProject">Sin nombre</strong></div>
+      <div><span>Brújula</span><strong id="stCompass">0 pts</strong></div>
+      <div><span>Nivelación</span><strong id="stLevel">0 lecturas</strong></div>
+      <div><span>Situación</span><strong id="stSituation">pendiente</strong></div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <div id="navBackdrop" class="nav-backdrop" aria-hidden="true"></div>
+    <aside id="sidebar" class="sidebar" aria-label="Módulos del sistema">
+      <div class="sidebar-mobile-title">
+        <strong>Módulos</strong>
+        <button id="btnCloseMenu" type="button" aria-label="Cerrar menú">✕</button>
+      </div>
+      <button class="nav active" data-view="dashboard">🏠 Panel general</button>
+      <button class="nav" data-view="project">📌 Proyecto</button>
+      <button class="nav" data-view="compass">🧭 Levantamiento con brújula</button>
+      <button class="nav" data-view="leveling">📖 Nivelación</button>
+      <button class="nav" data-view="charts">📈 Gráficos</button>
+      <button class="nav" data-view="io">📤 Importar / Exportar</button>
+      <button class="nav" data-view="help">ℹ️ Ayuda técnica</button>
+      <hr />
+      <button id="btnSave" class="accent">💾 Guardar en navegador</button>
+      <button id="btnDownloadBackup" class="accent">⬇️ Descargar respaldo JSON</button>
+      <button id="btnNew" class="danger">🧹 Nuevo proyecto</button>
+    </aside>
+
+    <main class="content">
+      <section id="dashboard" class="view active">
+        <div class="hero card">
+          <h2>Estado situacional del levantamiento</h2>
+          <p>Este panel resume si la base de datos está lista, cuántos datos se ingresaron y si hay observaciones de cierre.</p>
+          <div class="kpi-grid">
+            <div class="kpi"><span>Total distancia brújula</span><strong id="kpiDist">0.00 m</strong></div>
+            <div class="kpi"><span>Cota final nivelada</span><strong id="kpiCota">—</strong></div>
+            <div class="kpi"><span>Error de cierre N/E</span><strong id="kpiCierrePlanta">—</strong></div>
+            <div class="kpi"><span>Error altimétrico</span><strong id="kpiCierreNivel">—</strong></div>
+          </div>
+        </div>
+        <div class="grid2">
+          <div class="card">
+            <h3>Módulos construidos</h3>
+            <ul class="clean">
+              <li>🧭 Cálculo de coordenadas por azimut y distancia horizontal.</li>
+              <li>📖 Libreta de nivelación simple, compuesta, abierta y cerrada.</li>
+              <li>📈 Gráficos de poligonal y perfil longitudinal.</li>
+              <li>📤 Exportación/importación Excel, PDF, SQLite y AutoCAD.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>Flujo recomendado</h3>
+            <ol class="clean">
+              <li>Registrar datos generales del proyecto.</li>
+              <li>Ingresar puntos de brújula o importar desde Excel/CSV.</li>
+              <li>Ingresar libreta de nivelación.</li>
+              <li>Revisar gráficos y cierres.</li>
+              <li>Exportar reporte PDF, Excel y archivo CAD.</li>
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      <section id="project" class="view">
+        <div class="card">
+          <h2>Datos del proyecto</h2>
+          <div class="form-grid">
+            <label>Nombre del proyecto<input id="projectName" placeholder="Ej. Práctica Topografía I" /></label>
+            <label>Entidad / curso<input id="projectEntity" placeholder="Universidad Católica de Santa María" /></label>
+            <label>Región<input id="region" placeholder="Arequipa" /></label>
+            <label>Provincia<input id="province" placeholder="Arequipa" /></label>
+            <label>Distrito<input id="district" placeholder="Cercado" /></label>
+            <label>Sector / dirección<input id="address" placeholder="Sector de práctica" /></label>
+            <label>Responsable<input id="responsible" placeholder="Nombre del estudiante / equipo" /></label>
+            <label>Docente<input id="teacher" placeholder="Docente" /></label>
+          </div>
+          <button id="btnProject" class="primary">Guardar datos del proyecto</button>
+        </div>
+      </section>
+
+      <section id="compass" class="view">
+        <div class="grid2 wide-left">
+          <div class="card">
+            <h2>🧭 Levantamiento con brújula</h2>
+            <p class="note">Fórmula usada: ΔN = DH·cos(Az), ΔE = DH·sin(Az). El azimut se mide desde el norte en sentido horario.</p>
+            <div class="form-grid small">
+              <label>Norte inicial<input id="n0" type="number" step="0.001" value="8182959.000" /></label>
+              <label>Este inicial<input id="e0" type="number" step="0.001" value="226117.000" /></label>
+              <label>Punto<input id="cPoint" placeholder="PI-1" /></label>
+              <label>Azimut decimal °<input id="cAz" type="number" step="0.0001" placeholder="45.25" /></label>
+              <label>Distancia horizontal m<input id="cDh" type="number" step="0.001" placeholder="25.50" /></label>
+              <label>Observación<input id="cObs" placeholder="Detalle opcional" /></label>
+              <label>Norte cierre esperado<input id="closeN" type="number" step="0.001" placeholder="opcional" /></label>
+              <label>Este cierre esperado<input id="closeE" type="number" step="0.001" placeholder="opcional" /></label>
+            </div>
+            <div class="selection-status" id="compassSelectionStatus">Sin fila seleccionada. Al añadir, el registro irá al final.</div>
+            <div class="buttons">
+              <button id="btnAddCompass" class="primary">Añadir punto debajo / al final</button>
+              <button id="btnUpdateCompass" class="secondary">Modificar seleccionado</button>
+              <button id="btnDeleteCompass" class="danger">Borrar seleccionado</button>
+              <button id="btnCancelCompassSelection" class="secondary">Cancelar selección</button>
+              <button id="btnCalcClose" class="secondary">Calcular cierre</button>
+              <button id="btnClearCompass" class="danger">Limpiar brújula</button>
+            </div>
+          </div>
+          <div class="card table-card">
+            <h3>Tabla de coordenadas</h3>
+            <p class="table-hint">Seleccione una fila para modificarla, borrarla o insertar un nuevo registro debajo de ella.</p>
+            <div class="table-wrap"><table id="tblCompass"></table></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="leveling" class="view">
+        <div class="grid2 wide-left">
+          <div class="card">
+            <h2>📖 Nivelación simple / compuesta</h2>
+            <p class="note">Método de altura de instrumento: AI = Cota conocida + VA; Cota punto = AI − VI/VD.</p>
+            <div class="form-grid small">
+              <label>Tipo de nivelación
+                <select id="levelType">
+                  <option value="simple_abierta">Simple abierta</option>
+                  <option value="simple_cerrada">Simple cerrada</option>
+                  <option value="compuesta_abierta">Compuesta abierta</option>
+                  <option value="compuesta_cerrada">Compuesta cerrada</option>
+                </select>
+              </label>
+              <label>Cota BM inicial<input id="bm0" type="number" step="0.001" value="2252.960" /></label>
+              <label>Progresiva / estación<input id="lProg" placeholder="0+000" /></label>
+              <label>Vista atrás VA (+)<input id="lVa" type="number" step="0.001" placeholder="1.325" /></label>
+              <label>Vista intermedia VI<input id="lVi" type="number" step="0.001" placeholder="opcional" /></label>
+              <label>Vista adelante VD (-)<input id="lVd" type="number" step="0.001" placeholder="opcional" /></label>
+              <label>Observación<input id="lObs" placeholder="BM, PC, punto de cambio..." /></label>
+              <label>Cota final esperada<input id="expectedCota" type="number" step="0.001" placeholder="solo cerrada" /></label>
+              <label>Tolerancia mm√km<input id="tolMm" type="number" step="0.1" value="12" /></label>
+            </div>
+            <div class="selection-status" id="levelSelectionStatus">Sin fila seleccionada. Al añadir, el registro irá al final.</div>
+            <div class="buttons">
+              <button id="btnAddLevel" class="primary">Añadir lectura debajo / al final</button>
+              <button id="btnUpdateLevel" class="secondary">Modificar seleccionado</button>
+              <button id="btnDeleteLevel" class="danger">Borrar seleccionado</button>
+              <button id="btnCancelLevelSelection" class="secondary">Cancelar selección</button>
+              <button id="btnLevelClose" class="secondary">Evaluar cierre</button>
+              <button id="btnClearLevel" class="danger">Limpiar nivelación</button>
+            </div>
+          </div>
+          <div class="card table-card">
+            <h3>Libreta de campo calculada</h3>
+            <p class="table-hint">Seleccione una fila para modificarla, borrarla o insertar una nueva lectura debajo de ella.</p>
+            <div class="table-wrap"><table id="tblLevel"></table></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="charts" class="view">
+        <div class="grid2">
+          <div class="card chart-card">
+            <h2>Planta / poligonal</h2>
+            <p class="note">Vista interactiva para revisión rápida. Abajo se genera la lámina imprimible profesional con cuadro de coordenadas, resumen técnico, flecha norte y escala gráfica.</p>
+            <canvas id="chartCompass"></canvas>
+          </div>
+          <div class="card chart-card">
+            <h2>Perfil longitudinal</h2>
+            <p class="note">Vista interactiva del terreno. La lámina inferior genera el perfil tipo guitarra con retícula, tabla de estaciones y lecturas para impresión.</p>
+            <canvas id="chartLevel"></canvas>
+          </div>
+        </div>
+        <div class="buttons">
+          <button id="btnRefreshCharts" class="primary">Actualizar gráficos</button>
+          <button id="btnPrintSheets" class="secondary">Imprimir láminas profesionales</button>
+        </div>
+
+        <div class="card">
+          <h2>Lámina profesional de brújula</h2>
+          <p class="note">Formato optimizado para impresión horizontal con poligonal, cuadro de coordenadas, metadatos del proyecto y cierre de planta.</p>
+          <div id="printCompassSheet" class="print-sheet-host"></div>
+        </div>
+
+        <div class="card">
+          <h2>Perfil longitudinal tipo guitarra</h2>
+          <p class="note">Formato técnico con rejilla, cotas, progresivas, lecturas de campo y resumen altimétrico, adecuado para impresión y revisión académica.</p>
+          <div id="printLevelSheet" class="print-sheet-host"></div>
+        </div>
+      </section>
+
+      <section id="io" class="view">
+        <div class="card">
+          <h2>Importación y exportación</h2>
+          <div class="io-grid">
+            <div>
+              <h3>Exportar</h3>
+              <button id="btnExportXlsx" class="primary">Exportar Excel .xlsx</button>
+              <button id="btnExportPdf" class="primary">Exportar reporte PDF</button>
+              <button id="btnExportDxf" class="secondary">Exportar AutoCAD .dxf</button>
+              <button id="btnExportScr" class="secondary">Exportar AutoCAD .scr</button>
+              <button id="btnExportSqlite" class="secondary">Exportar SQLite .sqlite</button>
+              <button id="btnExportJson" class="secondary">Exportar JSON</button>
+              <button id="btnDownloadBackup2" class="secondary">Guardar respaldo JSON</button>
+            </div>
+            <div>
+              <h3>Importar</h3>
+              <label class="file">Excel/CSV<input id="importSpreadsheet" type="file" accept=".xlsx,.xls,.csv,.txt" /></label>
+              <label class="file">SQLite<input id="importSqlite" type="file" accept=".sqlite,.db" /></label>
+              <label class="file">JSON<input id="importJson" type="file" accept=".json" /></label>
+              <label class="file">PDF tabular<input id="importPdf" type="file" accept=".pdf" /></label>
+              <p class="note">La importación desde PDF funciona mejor si el PDF fue generado por este sistema. Para libretas externas, Excel/CSV es más seguro.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="help" class="view">
+        <div class="card">
+          <h2>Ayuda técnica del sistema</h2>
+          <h3>Modelo de datos SQLite</h3>
+          <pre><code>proyecto(id, nombre, entidad, region, provincia, distrito, direccion, responsable, docente)
+brujula(id, punto, azimut, dh, dn, de, norte, este, obs, created_at)
+nivelacion(id, tipo, prog, va, vi, vd, ai, cota, obs, created_at)
+cierres(id, modulo, error_n, error_e, error_alt, tolerancia, estado, created_at)</code></pre>
+          <h3>Observaciones</h3>
+          <ul class="clean">
+            <li>En navegador se usa SQLite compilado a WebAssembly y se persiste el archivo en IndexedDB.</li>
+            <li>Para una versión instalable en Windows se recomienda empaquetar esta misma interfaz con Electron y usar SQLite nativo.</li>
+            <li>El módulo CAD exporta DXF/SCR 2D con líneas y etiquetas para AutoCAD/Civil 3D.</li>
+          </ul>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <footer class="footer">Versión profesional 1.4 funcional · UCSM · Datos almacenados localmente en el navegador</footer>
+  <div id="toast" class="toast"></div>
+  <script src="js/app.min.js?v=1.4.0" type="module"></script>
+  <script>if ('serviceWorker' in navigator) { navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister())).catch(()=>{}); } if ('caches' in window) { caches.keys().then(keys => keys.forEach(k => caches.delete(k))).catch(()=>{}); }</script>
+</body>
+</html>

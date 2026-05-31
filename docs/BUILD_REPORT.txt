@@ -1,0 +1,18 @@
+BUILD REPORT - Suite Topográfica Web UCSM Pro v1.4 Edición por Filas
+
+Estado: OK
+
+Cambios principales:
+- Selección de filas en módulo Brújula.
+- Selección de filas en módulo Nivelación.
+- Modificar registro seleccionado.
+- Borrar registro seleccionado.
+- Añadir nuevo registro debajo de la fila seleccionada; si no hay selección, se añade al final.
+- Recalculo automático de coordenadas N/E cuando se inserta, modifica o borra una fila de brújula.
+- Recalculo automático de AI y cotas cuando se inserta, modifica o borra una fila de nivelación.
+- Indicador visual de fila seleccionada.
+- Importaciones recalculadas con el orden interno correcto.
+- CSS/JS actualizados con versión 1.4.0 para evitar caché antigua.
+
+Validación:
+- Sintaxis JavaScript verificada con node --check.

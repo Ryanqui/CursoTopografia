@@ -1,0 +1,25 @@
+{
+  "name": "suite-topografica-web",
+  "version": "1.4.0",
+  "description": "Suite topográfica web para levantamiento con brújula, nivelación, gráficos, SQLite local, Excel, PDF y AutoCAD.",
+  "type": "module",
+  "private": false,
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "node server.mjs",
+    "check": "node --check js/app.min.js",
+    "serve:python": "python -m http.server 8080"
+  },
+  "keywords": [
+    "topografia",
+    "brujula",
+    "nivelacion",
+    "sqlite",
+    "autocad",
+    "excel",
+    "pdf",
+    "github-pages"
+  ],
+  "author": "Proyecto académico",
+  "license": "MIT"
+}

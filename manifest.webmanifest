@@ -1,0 +1,16 @@
+{
+  "name": "Suite Topográfica Web UCSM",
+  "short_name": "Topografía UCSM",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f4f7fb",
+  "theme_color": "#0b1f3a",
+  "description": "Aplicación web modular responsive para levantamiento con brújula, nivelación, reportes y CAD.",
+  "icons": [
+    {
+      "src": "assets/logo_ucsm.png",
+      "sizes": "146x161",
+      "type": "image/png"
+    }
+  ]
+}

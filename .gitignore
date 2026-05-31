@@ -1,0 +1,39 @@
+# Dependencies
+node_modules/
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Local generated data / backups
+*.sqlite
+*.sqlite3
+*.db
+*.db3
+*.bak
+*.tmp
+*.temp
+*.old
+proyecto_movil.json
+Topografia_UCSM.sqlite
+Topografia_UCSM.json
+Reporte_Topografico_UCSM.xlsx
+Reporte_Topografico_UCSM.pdf
+Poligonal_UCSM.dxf
+Poligonal_UCSM.scr
+
+# Python local server cache
+__pycache__/
+*.pyc
+
+# Environment files
+.env
+.env.*
